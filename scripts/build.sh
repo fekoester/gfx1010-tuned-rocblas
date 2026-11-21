@@ -61,7 +61,14 @@ cat > bin/amdclang++ <<EOW
 exec "$LLVM/amdclang++" --rocm-path="$SDK" --rocm-device-lib-path="$SDK/lib/llvm/amdgcn/bitcode" \\
   --gcc-install-dir="/usr/lib/gcc/$TRIPLE/$GCCVER" -Wno-gcc-install-dir-libstdcxx "\$@"
 EOW
-chmod +x bin/amdclang++
+# assembler: the clang driver otherwise writes its own install path into every tuned kernel file as an rpath
+# (Tensile accepts only known compiler names, hence a second folder)
+mkdir -p bin-asm
+cat > bin-asm/amdclang++ <<EOW
+#!/bin/sh
+exec "$LLVM/amdclang++" -fno-rtlib-add-rpath -Wno-unused-command-line-argument "\$@"
+EOW
+chmod +x bin/amdclang++ bin-asm/amdclang++
 
 # 6) logic: rocBLAS's generic fallback + navi21 (gfx1030) tuned fp16 (HHS, HB) and fp32 (SB), retargeted
 L=rocm-libraries/projects/rocblas/library/src/blas3/Tensile/Logic/asm_full
@@ -73,11 +80,12 @@ T=rocm-libraries/shared/tensile
 rm -rf tbuild "$T/build_tmp"
 echo "building (log: $WORK/tensile.log) ..."
 PYTHONPATH=$T tensile-venv/bin/python "$T/Tensile/bin/TensileCreateLibrary" \
-  --cxx-compiler "$PWD/bin/amdclang++" --c-compiler "$LLVM/amdclang" --assembler "$LLVM/amdclang++" \
+  --cxx-compiler "$PWD/bin/amdclang++" --c-compiler "$LLVM/amdclang" --assembler "$PWD/bin-asm/amdclang++" \
   --offload-bundler "$LLVM/clang-offload-bundler" --architecture "$ARCH" --code-object-version default \
   --library-format msgpack --separate-architectures --lazy-library-loading --merge-files --no-enumerate \
   --jobs "$JOBS" "$PWD/logic" "$PWD/tbuild" HIP > tensile.log 2>&1 || { tail -c 3000 tensile.log; exit 1; }
 
 rm -rf "$OUT" && mkdir -p "$(dirname "$OUT")" && cp -r "tbuild/library/$ARCH" "$OUT"
+rm -f "$OUT/TensileManifest.txt"   # build-time file list with local paths; not used at runtime
 echo "rocBLAS $ROCBLAS_VERSION, $ARCH, rocm-libraries $REF" > "$OUT/BUILT_FOR.txt"
 echo "done: export ROCBLAS_TENSILE_LIBPATH=$OUT"
