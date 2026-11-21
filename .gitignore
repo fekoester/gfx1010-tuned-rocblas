@@ -1,0 +1,9 @@
+# build output and work directories
+library/
+_build/
+dist/
+# benchmark data and TunableOp caches
+data/
+*.npy
+tunableop*.csv
+__pycache__/

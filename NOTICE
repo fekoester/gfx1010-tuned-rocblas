@@ -1,0 +1,8 @@
+The scripts and Python code in this repository are under the MIT license in LICENSE.
+
+The kernel library built by scripts/build.sh (and attached to the releases) is generated with AMD's Tensile
+from rocBLAS logic files in https://github.com/ROCm/rocm-libraries. Both are
+Copyright (C) Advanced Micro Devices, Inc., under the MIT license; see licenses/Tensile-LICENSE.md and
+licenses/rocBLAS-LICENSE.md (which also lists the third-party notices included with rocBLAS).
+
+This project is not affiliated with or endorsed by AMD.
