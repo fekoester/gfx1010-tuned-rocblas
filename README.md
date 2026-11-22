@@ -51,7 +51,7 @@ change between versions. Check yours:
 python -c "import ctypes,glob,os,_rocm_sdk_libraries as m; l=ctypes.CDLL(glob.glob(os.path.dirname(m.__file__)+'/lib/librocblas.so*')[0]); b=ctypes.create_string_buffer(99); l.rocblas_get_version_string(b,99); print(b.value.decode())"
 ```
 
-- If a release matches that version (for example `5.8.0.8faffed0f` = torch 2.15.0+rocm10.2.0), unpack it.
+- If a [release](https://github.com/fekoester/gfx1010-tuned-rocblas/releases) matches that version (for example `5.8.0.8faffed0f` = torch 2.15.0+rocm10.2.0), unpack it.
   `library/BUILT_FOR.txt` names the version it was built for.
 - Otherwise, build it yourself. This takes about 15 minutes; the script finds the rocBLAS version and source
   commit itself:
