@@ -1,5 +1,29 @@
 # Tuned rocBLAS kernels for RDNA1 (gfx1010: RX 5700 / 5700 XT)
 
+**Drop-in tuned GEMM kernels that make PyTorch training on an RX 5700 50-70 % faster in fp32, with no rebuild of PyTorch or ROCm.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![ROCm](https://img.shields.io/badge/ROCm-TheRock%20wheels-red.svg)](https://github.com/ROCm/TheRock)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.15-ee4c2c.svg)](https://pytorch.org)
+[![GPU](https://img.shields.io/badge/GPU-gfx1010%20%7C%20RX%205700-informational.svg)](#limitations)
+
+![Training throughput and GEMM TFLOPS, stock vs tuned rocBLAS](docs/media/hero.png)
+
+*Left: GPT training throughput on TinyStories (RX 5700). Right: GEMM throughput range over transformer shapes. Numbers from the tables below; `docs/make_hero.py` redraws the figure.*
+
+## Quick start
+
+```bash
+PYTHON=/path/to/your/venv/bin/python scripts/build.sh             # ~15 min, CPU only -> ./library
+export ROCBLAS_TENSILE_LIBPATH=$PWD/library                        # point rocBLAS at the tuned kernels
+export PYTORCH_TUNABLEOP_ENABLED=1 PYTORCH_TUNABLEOP_FILENAME=tunableop_gfx1010.csv
+python train.py                                                    # run in fp32, without autocast
+```
+
+Or unpack a matching [release](https://github.com/fekoester/gfx1010-tuned-rocblas/releases) instead of building. Details are in [Use](#use).
+
+## Why
+
 AMD's [TheRock](https://github.com/ROCm/TheRock) PyTorch wheels (`torch[device-gfx1010]`) run natively on
 RDNA1. However, their rocBLAS contains only **generic "fallback" GEMM kernels** for gfx1010, with no tuned
 kernels for any data type. Matrix multiplies therefore run well below what the card can do. A few fp16/bf16
@@ -148,6 +172,13 @@ client could gain a few percent more, but fp32 is already within 1-10 % of peak.
   have `dot2`, so their fp16 path differs.
 - Only fp32, fp16 and pure-fp16 GEMMs are tuned. Everything else (bf16, int8, fp64, complex) uses rocBLAS's
   generic fallback kernels, the same as stock.
+
+## Related projects
+
+- [Causal-Convolution-Transformer-CCT](https://github.com/fekoester/Causal-Convolution-Transformer-CCT): a compact GPT-style language model with a causal-convolution path in every block.
+- [latent-class-priors-lm](https://github.com/fekoester/latent-class-priors-lm): do word-class priors help LM embeddings? Experiments on TinyStories and FineWeb, run on an AMD GPU with ROCm.
+- [PowerForecastMLOps](https://github.com/fekoester/PowerForecastMLOps): live electricity-demand forecasting with an end-to-end MLOps pipeline.
+- [QuantCryptoKaggle](https://github.com/fekoester/QuantCryptoKaggle): walk-forward crypto return forecasting.
 
 ## License
 
