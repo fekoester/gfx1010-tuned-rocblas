@@ -6,7 +6,8 @@
 #   export ROCBLAS_TENSILE_LIBPATH=$PWD/library                # then use it
 #
 # Variables: PYTHON (default python3), ARCH (gfx1010; gfx1011/gfx1012 untested), OUT (default ./library),
-#            WORK (default ./_build), ROCM_LIBRARIES_REF (default: the commit of the installed rocBLAS), JOBS.
+#            WORK (default ./_build), ROCM_LIBRARIES_REF (default: the commit of the installed rocBLAS), JOBS,
+#            ROCM_VERSION (default: the version of the venv's ROCm SDK).
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -29,7 +30,13 @@ EOF
 )
 LLVM=$SDK/lib/llvm/bin
 REF=${ROCM_LIBRARIES_REF:-${ROCBLAS_VERSION##*.}}
-echo "rocBLAS $ROCBLAS_VERSION -> rocm-libraries commit $REF, arch $ARCH"
+# Tensile (rocBLAS 5.9 and later) reads the ROCm version from share/hip/version, which the SDK wheel does not
+# ship; without it TensileCreateLibrary stops with "Failed to get ROCm version". The wheel records it here.
+if [ -z "${ROCM_VERSION:-}" ]; then
+  ROCM_VERSION=$(cat "$SDK/.info/version" 2>/dev/null) || { echo "cannot read $SDK/.info/version; set ROCM_VERSION"; exit 1; }
+fi
+export ROCM_VERSION
+echo "rocBLAS $ROCBLAS_VERSION -> rocm-libraries commit $REF, arch $ARCH, ROCm $ROCM_VERSION"
 
 # 2) a libstdc++ the device compiler can use (highest installed version that has headers)
 TRIPLE=$(gcc -dumpmachine 2>/dev/null || echo x86_64-linux-gnu)
