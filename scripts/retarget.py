@@ -14,7 +14,7 @@ import shutil
 
 ISA = {"gfx1010": "10, 1, 0", "gfx1011": "10, 1, 1", "gfx1012": "10, 1, 2"}
 # Tensile selects logic files by this name (Tensile/Common.py architectureMap), and a PCI device id per chip
-NAME = {"gfx1010": ("navi10", "731f"), "gfx1011": ("navi12", "7360"), "gfx1012": ("navi14", "7340")}
+NAME = {"gfx1010": ("navi10", "0x731F"), "gfx1011": ("navi12", "0x7360"), "gfx1012": ("navi14", "0x7340")}
 SPLIT = "\n- AllowNoFreeDims"
 
 ap = argparse.ArgumentParser()
